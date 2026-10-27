@@ -1,0 +1,142 @@
+# Dastaavez AI — Regulatory Document Validation & Compliance Verification System
+
+[![Vite](https://img.shields.io/badge/Vite-8.3.5-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-19.3.1-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![SIH Prototype](https://img.shields.io/badge/SIH-2026_Edition-F97316?style=flat)]()
+
+**Dastaavez AI** is an enterprise-grade AI-powered document validation and regulatory compliance verification web application developed for technical review, demonstration, and Smart India Hackathon (SIH) evaluation.
+
+The system empowers regulatory reviewers and compliance officers to inspect commercial dossiers, extract statutory fields (PAN, GSTIN, DIN, ROC, Net Worth, Financial Ratios), execute multi-rule compliance checks, detect discrepancies, and record evidence-backed sign-offs with an immutable audit trail.
+
+---
+
+## 🎯 Role & Priority
+
+- **Role:** Member 1 — Frontend Development, UI/UX Design, and Backend API Integration
+- **Priority:** Build a fully functional, responsive, production-ready frontend MVP with local demonstration state that seamlessly connects to Member 2's FastAPI backend service (`http://localhost:8000`).
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Framework & Tooling** | React 19, Vite 8, TypeScript |
+| **Styling & Design System** | Tailwind CSS v4, Plus Jakarta Sans, JetBrains Mono |
+| **Routing** | React Router (`react-router-dom` v7) |
+| **Icons & Assets** | Lucide React |
+| **State & Persistence** | React Context API with `localStorage` synchronization |
+| **Service & API Layer** | Centralized typed HTTP service with automatic FastAPI health-checking and graceful mock fallback |
+
+---
+
+## 🏛️ Application Architecture & Folder Structure
+
+```text
+e:/Hackathons/SIH/
+├── .env                         # Local environment variables
+├── .env.example                 # Example environment template
+├── index.html                   # HTML entry point with metadata and fonts
+├── package.json                 # Project dependencies and run scripts
+├── tsconfig.json                # TypeScript project configuration
+├── vite.config.ts               # Vite configuration with Tailwind CSS plugin
+├── src/
+│   ├── types/
+│   │   └── index.ts             # Complete TypeScript interfaces (Application, DocumentItem, Finding, etc.)
+│   ├── data/
+│   │   └── mockData.ts          # Typed demonstration dataset with realistic compliance cases
+│   ├── services/
+│   │   └── api.ts               # Structured service layer with FastAPI client & mock fallback
+│   ├── context/
+│   │   └── AppContext.tsx       # Global state, audit recorder, and localStorage persistence
+│   ├── components/
+│   │   ├── layout/
+│   │   │   ├── Sidebar.tsx      # Dark navy sidebar with active navigation, counters, and footer
+│   │   │   ├── TopNav.tsx       # Header with global search, notifications drawer, and reviewer profile
+│   │   │   └── AppLayout.tsx    # Persistent layout container with DemoBanner
+│   │   └── common/
+│   │       ├── StatusBadge.tsx  # Dynamic color-coded status badges (PASS, FAIL, REVIEW, etc.)
+│   │       ├── ConfirmDialog.tsx# Modal confirmation for consequential reviewer actions
+│   │       ├── StatCard.tsx     # KPI summary cards with trend indicators
+│   │       └── DemoBanner.tsx   # Top banner showing live FastAPI connection diagnosis
+│   └── pages/
+│       ├── OverviewPage.tsx         # Page A: Overview Dashboard (KPIs, trend chart, priority queue)
+│       ├── ApplicationsPage.tsx     # Page B: Applications registry (search, filter, sort, pagination, Add form)
+│       ├── ApplicationDetailsPage.tsx # Page C: Dossier view (applicant profile, document cards, findings)
+│       ├── DocumentUploadPage.tsx   # Page D: Document Package intake (drag-drop, size/type validation, queue)
+│       ├── DocumentReviewPage.tsx   # Page E: Reviewer split-pane workspace (OCR inspector, preview sheet, sign-offs)
+│       ├── EvaluationResultsPage.tsx # Page F: Compliance findings report (PASS/FAIL/REVIEW tabs, override modal)
+│       ├── RegulatoryRulesPage.tsx  # Page G: Regulatory rules catalog (category filters, specs drawer, Add rule)
+│       ├── AuditTrailPage.tsx       # Page H: Compliance audit trail (event inspector, JSON export)
+│       └── SettingsPage.tsx         # Page I: Reviewer profile, FastAPI URL configuration, reset data
+```
+
+---
+
+## 🚀 Exact Terminal Commands to Run the Application
+
+### 1. Install Dependencies
+```bash
+npm install
+```
+
+### 2. Configure Environment
+Copy the example environment file:
+```bash
+cp .env.example .env
+```
+*(The default `VITE_API_BASE_URL=http://localhost:8000` points to your teammate's local FastAPI server).*
+
+### 3. Run Development Server
+```bash
+npm run dev
+```
+Open **[http://localhost:5173](http://localhost:5173)** in your browser.
+
+### 4. Build for Production & Type-Check
+```bash
+npm run build
+```
+
+---
+
+## ⚡ Mock Demonstration Mode vs. Connected Backend Mode
+
+Dastaavez AI provides **zero-friction dual mode operation**:
+
+1. **Demonstration Mode (Default when FastAPI is offline):**
+   - The application runs completely in-browser without requiring external backend servers.
+   - All 9 pages are fully interactive.
+   - Demonstration actions (registering an application, uploading documents, recording reviewer decisions, overriding findings, adding custom rules) persist across browser refreshes via `localStorage`.
+   - Every action appends an immutable event to the local audit trail ledger.
+   - Non-intrusive status indicators clearly identify mock data so judges and reviewers understand system state.
+
+2. **Connected Mode (When FastAPI backend is running):**
+   - When the teammate launches the FastAPI service (`uvicorn main:app --port 8000`), click **"Check Health"** in the top banner or navigate to `/settings`.
+   - The frontend automatically detects the active backend at `http://localhost:8000/health`, turns the status indicator green (**"FastAPI Connected"**), and transitions service calls to live REST endpoints.
+
+---
+
+## 📋 Complete Feature Matrix
+
+| Page / Capability | Status Today | Ready for FastAPI Integration |
+|---|---|---|
+| **Overview Dashboard** | ✅ **Working Now** — KPI metrics, 7-day trend chart, priority queue, recent activity | Connect `/api/analytics/overview` |
+| **Applications Registry** | ✅ **Working Now** — Search, status/type filters, column sorting, pagination, Add Application modal | Connect `GET /api/applications` & `POST /api/applications` |
+| **Application Details** | ✅ **Working Now** — Full dossier profile, document list, score gauge, reviewer remarks editor | Connect `GET /api/applications/{id}` |
+| **Document Intake** | ✅ **Working Now** — Drag-and-drop, PDF/JPG/PNG validation, 15MB size check, progress queue | Connect `POST /api/documents/upload` |
+| **Document Review Workspace** | ✅ **Working Now** — Dual-pane layout, OCR bounding preview, field confidence scores, Approve/Reject/Correction dialogs | Connect `POST /api/documents/{id}/decision` |
+| **Evaluation Results** | ✅ **Working Now** — PASS/FAIL/REVIEW tabs, benchmark vs extracted comparison, reviewer override modal | Connect `GET /api/evaluations` & `POST /api/evaluations/override` |
+| **Regulatory Rules Catalog** | ✅ **Working Now** — Rule severity, active toggles, view specs drawer, Add Custom Rule form | Connect `GET /api/rules` & `POST /api/rules` |
+| **Audit Trail Ledger** | ✅ **Working Now** — Action type filtering, keyword search, detailed event inspector, JSON ledger export | Connect `GET /api/audit` |
+| **Settings & Reviewer Profile** | ✅ **Working Now** — Backend URL ping, confidence threshold slider, demonstration data factory reset | Connect `GET /api/health` & `GET /api/user/profile` |
+
+---
+
+## 🛡️ Hackathon Boundary Standards
+
+- **Product Name:** Dastaavez AI.
+- **Truthful Status Display:** The UI explicitly labels local demonstration data and does not claim real AI OCR or legal authentication has completed until the server returns verified payloads.
+- **Privacy First:** Uploaded documents are kept in memory and never transmitted to external third-party cloud APIs.
