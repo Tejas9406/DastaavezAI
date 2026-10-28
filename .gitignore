@@ -41,6 +41,11 @@ htmlcov/
 venv/
 ENV/
 
+# Agent Instruction & Meta Files (Ignored for clean project repository)
+SKILLS/
+MASTER_PROMPT.md
+tracker.md
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
