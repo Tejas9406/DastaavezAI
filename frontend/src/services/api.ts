@@ -1,265 +1,161 @@
-// Dastaavez AI - Centralized API Service Layer
-// Prepared for seamless integration with teammate's FastAPI backend
-
-import type {
-  Application,
-  DocumentItem,
-  ComplianceFinding,
-  RegulatoryRule,
-  AuditEvent,
-  DashboardStatistics,
-  ApiResponse,
-  ApplicationStatus,
-  ReviewDecisionStatus
+import {
+  ApplicationItem,
+  CaseDetail,
+  RegulatoryRuleItem,
+  AuditEventItem,
+  AuditVerificationResponse,
+  DemoRole,
 } from '../types';
 
-import {
-  initialApplications,
-  initialRules,
-  initialAuditEvents,
-  initialDashboardStats
-} from '../data/mockData';
+const API_BASE = '/api/v1';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+export class ApiService {
+  private static role: DemoRole = 'reviewer';
+  private static userName: string = 'Dr. Rajesh Varma (Simulated Reviewer)';
 
-class ApiClient {
-  private baseUrl: string;
-  private isConnected: boolean = false;
-  private lastHealthCheck: number = 0;
-
-  constructor(baseUrl: string) {
-    this.baseUrl = baseUrl;
+  static setDemoContext(role: DemoRole, name: string) {
+    this.role = role;
+    this.userName = name;
   }
 
-  public getLastHealthCheck(): number {
-    return this.lastHealthCheck;
+  static getDemoContext(): { role: DemoRole; name: string } {
+    return { role: this.role, name: this.userName };
   }
 
-  public getBaseUrl(): string {
-    return this.baseUrl;
-  }
-
-  public setBaseUrl(url: string) {
-    this.baseUrl = url;
-  }
-
-  /**
-   * Pings the FastAPI health endpoint to check real backend availability.
-   * Typical FastAPI endpoint: /health or /api/health
-   */
-  public async checkHealth(): Promise<{ connected: boolean; message: string }> {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-
-      const response = await fetch(`${this.baseUrl}/health`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response.ok) {
-        this.isConnected = true;
-        this.lastHealthCheck = Date.now();
-        return { connected: true, message: `Connected to FastAPI Backend at ${this.baseUrl}` };
-      } else {
-        this.isConnected = false;
-        return { connected: false, message: `FastAPI replied with status ${response.status}. Using demonstration mode.` };
-      }
-    } catch {
-      this.isConnected = false;
-      return {
-        connected: false,
-        message: `FastAPI backend at ${this.baseUrl} is currently offline. Operating in interactive demonstration mode.`
-      };
-    }
-  }
-
-  public isBackendConnected(): boolean {
-    return this.isConnected;
-  }
-
-  /**
-   * Generic request wrapper with graceful fallback to mock data provider
-   */
-  private async request<T>(
-    endpoint: string,
-    options: RequestInit = {},
-    mockFallback: () => T
-  ): Promise<ApiResponse<T>> {
-    // If backend is active, attempt network fetch
-    if (this.isConnected) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-        const response = await fetch(`${this.baseUrl}${endpoint}`, {
-          ...options,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            ...(options.headers || {})
-          },
-          signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (response.ok) {
-          const data = await response.json();
-          return {
-            success: true,
-            data,
-            isMock: false,
-            timestamp: new Date().toISOString()
-          };
-        }
-      } catch (err) {
-        console.warn(`[Dastaavez AI] Backend call to ${endpoint} failed, falling back to mock demonstration data:`, err);
-      }
-    }
-
-    // Default: Fallback to mock data provider
+  private static getHeaders(): HeadersInit {
     return {
-      success: true,
-      data: mockFallback(),
-      isMock: true,
-      message: 'Demonstration Mode: Returning locally verified mock data',
-      timestamp: new Date().toISOString()
+      'Content-Type': 'application/json',
+      'X-Dastaavez-Role': this.role,
+      'X-Dastaavez-User': this.userName,
     };
+  }
+
+  static async listCases(status?: string, priority?: string): Promise<ApplicationItem[]> {
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    if (priority) params.append('priority', priority);
+
+    const res = await fetch(`${API_BASE}/cases?${params.toString()}`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to load cases: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async getCaseDetail(caseId: string): Promise<CaseDetail> {
+    const res = await fetch(`${API_BASE}/cases/${caseId}`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to load case detail: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async evaluateCase(caseId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/cases/${caseId}/evaluate`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to evaluate case: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async createCase(institutionName: string, applicationType: string, priority: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/cases`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({
+        institution_name: institutionName,
+        application_type: applicationType,
+        priority: priority,
+      }),
+    });
+    if (!res.ok) throw new Error(`Failed to create case: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async uploadDocument(caseId: string, documentType: string, file: File): Promise<any> {
+    const formData = new FormData();
+    formData.append('document_type', documentType);
+    formData.append('file', file);
+
+    const res = await fetch(`${API_BASE}/cases/${caseId}/documents/upload`, {
+      method: 'POST',
+      headers: {
+        'X-Dastaavez-Role': this.role,
+        'X-Dastaavez-User': this.userName,
+      },
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Upload failed: ${res.statusText}`);
+    }
+    return res.json();
+  }
+
+  static async recordDisposition(
+    caseId: string,
+    targetType: string,
+    targetId: string,
+    decision: string,
+    justificationNotes: string
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/cases/${caseId}/dispositions`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({
+        target_type: targetType,
+        target_id: targetId,
+        decision: decision,
+        justification_notes: justificationNotes,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to record disposition: ${res.statusText}`);
+    }
+    return res.json();
+  }
+
+  static async listRules(): Promise<RegulatoryRuleItem[]> {
+    const res = await fetch(`${API_BASE}/rules`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to list rules: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async listAuditEvents(caseId?: string): Promise<AuditEventItem[]> {
+    const url = caseId ? `${API_BASE}/audit/events?application_id=${caseId}` : `${API_BASE}/audit/events`;
+    const res = await fetch(url, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to list audit events: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async verifyAuditChain(): Promise<AuditVerificationResponse> {
+    const res = await fetch(`${API_BASE}/audit/verify`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to verify audit chain: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async getCaseReport(caseId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/cases/${caseId}/report`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to generate case report: ${res.statusText}`);
+    return res.json();
+  }
+
+  static async getDocumentText(docId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/documents/${docId}/text`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) throw new Error(`Failed to load document text: ${res.statusText}`);
+    return res.json();
   }
 }
 
-export const apiClient = new ApiClient(BASE_URL);
-
-// --- Applications Service ---
-export const applicationsApi = {
-  getAll: async (fallbackData: Application[]): Promise<ApiResponse<Application[]>> => {
-    return {
-      success: true,
-      data: fallbackData.length > 0 ? fallbackData : initialApplications,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  },
-
-  getById: async (id: string, fallbackData: Application[]): Promise<ApiResponse<Application | null>> => {
-    const list = fallbackData.length > 0 ? fallbackData : initialApplications;
-    const found = list.find(a => a.id === id || a.applicationId === id) || null;
-    return {
-      success: !!found,
-      data: found,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  },
-
-  updateStatus: async (
-    id: string,
-    status: ApplicationStatus,
-    remarks?: string
-  ): Promise<ApiResponse<{ id: string; status: ApplicationStatus; remarks?: string }>> => {
-    return {
-      success: true,
-      data: { id, status, remarks },
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};
-
-// --- Documents Service ---
-export const documentsApi = {
-  getByApplicationId: async (
-    appId: string,
-    fallbackDocs: DocumentItem[]
-  ): Promise<ApiResponse<DocumentItem[]>> => {
-    const docs = fallbackDocs.filter(d => d.applicationId === appId);
-    return {
-      success: true,
-      data: docs,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  },
-
-  updateDecision: async (
-    docId: string,
-    decision: ReviewDecisionStatus,
-    notes?: string
-  ): Promise<ApiResponse<{ docId: string; decision: ReviewDecisionStatus; notes?: string }>> => {
-    return {
-      success: true,
-      data: { docId, decision, notes },
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};
-
-// --- Findings / Evaluations Service ---
-export const evaluationsApi = {
-  getByApplicationId: async (
-    appId: string,
-    fallbackFindings: ComplianceFinding[]
-  ): Promise<ApiResponse<ComplianceFinding[]>> => {
-    const list = fallbackFindings.filter(f => f.applicationId === appId);
-    return {
-      success: true,
-      data: list,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  },
-
-  updateDecision: async (
-    findingId: string,
-    decision: 'PENDING' | 'ACKNOWLEDGED' | 'OVERRIDDEN',
-    comment?: string
-  ): Promise<ApiResponse<{ findingId: string; decision: string; comment?: string }>> => {
-    return {
-      success: true,
-      data: { findingId, decision, comment },
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};
-
-// --- Rules Service ---
-export const rulesApi = {
-  getAll: async (fallbackRules: RegulatoryRule[]): Promise<ApiResponse<RegulatoryRule[]>> => {
-    return {
-      success: true,
-      data: fallbackRules.length > 0 ? fallbackRules : initialRules,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};
-
-// --- Audit Service ---
-export const auditApi = {
-  getAll: async (fallbackEvents: AuditEvent[]): Promise<ApiResponse<AuditEvent[]>> => {
-    return {
-      success: true,
-      data: fallbackEvents.length > 0 ? fallbackEvents : initialAuditEvents,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};
-
-// --- Dashboard Statistics Service ---
-export const statsApi = {
-  getStats: async (): Promise<ApiResponse<DashboardStatistics>> => {
-    return {
-      success: true,
-      data: initialDashboardStats,
-      isMock: !apiClient.isBackendConnected(),
-      timestamp: new Date().toISOString()
-    };
-  }
-};

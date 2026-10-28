@@ -1,188 +1,133 @@
-// Dastaavez AI - Core TypeScript Definitions
+export type ProvenanceTier = 'EXTRACTED_FACT' | 'NORMALIZED_VALUE' | 'INFERRED_VALUE' | 'REVIEWER_ENTERED';
+export type FindingOutcome = 'PASS' | 'INCONSISTENCY_DETECTED' | 'REQUIRES_REVIEW' | 'SIGNAL_OBSERVED';
+export type SeverityLevel = 'CRITICAL' | 'WARNING' | 'ADVISORY' | 'INFO';
+export type RegistryStatus = 'AUTHORITATIVE' | 'UNVERIFIED' | 'DEMO';
+export type DemoRole = 'reviewer' | 'auditor' | 'admin' | 'applicant';
 
-export type ApplicationStatus = 'VERIFIED' | 'PENDING' | 'ATTENTION_REQUIRED' | 'REJECTED';
-export type PriorityLevel = 'high' | 'medium' | 'low';
-export type ComplianceResult = 'PASS' | 'FAIL' | 'REVIEW';
-export type DocumentProcessingStatus = 'PROCESSED' | 'PROCESSING' | 'PENDING' | 'NEEDS_VERIFICATION' | 'FAILED';
-export type DocumentValidationStatus = 'VALID' | 'WARNING' | 'SUSPICIOUS' | 'UNVERIFIED';
-export type ReviewDecisionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUESTED';
-export type AuditActionType = 'APPLICATION' | 'DOCUMENT' | 'EVALUATION' | 'DECISION' | 'SYSTEM' | 'SECURITY';
-export type RuleSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-
-export interface Applicant {
+export interface ApplicationItem {
   id: string;
-  name: string;
-  organizationName: string;
-  applicantType: 'individual' | 'organization' | 'institution';
-  contactEmail: string;
-  contactPhone: string;
-  panNumber: string;
-  gstNumber?: string;
-  registrationNumber?: string;
-  address: string;
-  city: string;
-  state: string;
-  pincode: string;
-}
-
-export interface Application {
-  id: string;
-  applicationId: string; // e.g. "APP-2026-0891"
-  applicant: Applicant;
-  applicationType: 'Vendor Registration' | 'Grant Application' | 'Regulatory Clearance' | 'License Renewal' | 'Identity Verification';
-  submissionDate: string; // ISO string
-  documentCount: number;
-  status: ApplicationStatus;
-  complianceScore: number; // 0 - 100
-  assignedReviewer: {
-    id: string;
-    name: string;
-    role: string;
-  };
-  priority: PriorityLevel;
-  remarks?: string;
-  passedChecksCount: number;
-  failedChecksCount: number;
-  reviewChecksCount: number;
-}
-
-export interface ExtractedField {
-  id: string;
-  documentId: string;
-  fieldKey: string;
-  fieldLabel: string;
-  extractedValue: string;
-  expectedValue?: string;
-  confidence: number; // 0.0 - 1.0 (e.g. 0.94)
-  sourcePage: number;
-  boundingBox?: { x: number; y: number; width: number; height: number };
-  status: 'MATCH' | 'MISMATCH' | 'MISSING' | 'MANUAL_CHECK';
-  isVerified: boolean;
+  case_number: string;
+  institution_name: string;
+  application_type: string;
+  status: 'SUBMITTED' | 'IN_SCRUTINY' | 'APPROVED' | 'DEFICIENCY_NOTICED' | 'CLARIFICATION_PENDING';
+  priority: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+  risk_score: number;
+  document_count: number;
+  findings_count: number;
+  inconsistencies_count: number;
+  submitted_at: string;
+  updated_at?: string;
 }
 
 export interface DocumentItem {
   id: string;
-  applicationId: string;
-  documentType: 'PAN Card' | 'GST Certificate' | 'Certificate of Incorporation' | 'Audited Financial Statement' | 'Identity Proof' | 'Board Resolution' | 'Tax Clearance';
-  fileName: string;
-  fileSize: number; // bytes
-  mimeType: string;
-  uploadedAt: string;
-  processingStatus: DocumentProcessingStatus;
-  validationStatus: DocumentValidationStatus;
-  confidenceScore: number; // 0 - 100
-  pageCount: number;
-  extractedFields: ExtractedField[];
-  reviewerDecision: ReviewDecisionStatus;
-  reviewerNotes?: string;
-  fileUrl?: string;
-  hashFingerprint?: string;
-}
-
-export interface ComplianceFinding {
-  id: string;
-  applicationId: string;
-  documentId?: string;
-  ruleId: string;
-  ruleCode: string;
-  ruleName: string;
-  ruleVersion: string;
-  category: 'Identity' | 'Financial' | 'Taxation' | 'Corporate Governance' | 'Statutory Eligibility';
-  result: ComplianceResult;
-  explanation: string;
-  expectedValue?: string;
-  extractedValue?: string;
-  sourceDocument: string;
-  sourcePage?: number;
-  evidenceText?: string;
-  reviewerDecision: 'PENDING' | 'ACKNOWLEDGED' | 'OVERRIDDEN';
-  reviewerComment?: string;
-}
-
-export interface RegulatoryRule {
-  id: string;
-  ruleCode: string;
-  name: string;
-  category: 'Identity' | 'Financial' | 'Taxation' | 'Corporate Governance' | 'Statutory Eligibility';
-  description: string;
-  ruleVersion: string;
-  effectiveDate: string;
-  isActive: boolean;
-  severity: RuleSeverity;
-  applicability: string;
-  isCustom?: boolean;
-}
-
-export interface ReviewDecision {
-  id: string;
-  targetType: 'document' | 'finding' | 'application';
-  targetId: string;
-  decision: ReviewDecisionStatus;
-  reviewerName: string;
-  reviewerRole: string;
-  timestamp: string;
-  remarks: string;
-}
-
-export interface AuditEvent {
-  id: string;
-  timestamp: string;
-  actor: {
-    name: string;
-    role: string;
-    avatar?: string;
+  document_type: string;
+  file_name: string;
+  file_size: number;
+  sha256_hash: string;
+  page_count: number;
+  processing_status: 'PROCESSED' | 'OCR_UNAVAILABLE' | 'CORRUPT' | 'ENCRYPTED' | 'EMPTY';
+  forensic_status: 'NO_SIGNAL_OBSERVED' | 'SIGNAL_OBSERVED' | 'INCONCLUSIVE';
+  forensic_details?: {
+    status: string;
+    signals: string[];
+    benign_explanations: string[];
+    metadata: Record<string, any>;
   };
-  action: string;
-  actionType: AuditActionType;
-  applicationId: string;
-  details: string;
-  ipAddress?: string;
+  created_at: string;
 }
 
-export interface DashboardStatistics {
-  totalApplications: number;
-  pendingReviews: number;
-  verifiedApplications: number;
-  attentionRequired: number;
-  averageProcessingTimeHours: number;
-  overallComplianceRate: number;
-  trend: {
-    date: string;
-    reviewed: number;
-    flagged: number;
-    verified: number;
-  }[];
-  categoryDistribution: {
-    category: string;
-    pass: number;
-    fail: number;
-    review: number;
-  }[];
+export interface ExtractedClaimItem {
+  id: string;
+  document_id: string;
+  claim_key: string;
+  claim_label: string;
+  extracted_raw_value: string;
+  normalized_value?: string;
+  provenance_tier: ProvenanceTier;
+  source_page: number;
+  source_snippet: string;
+  bounding_box?: { x: number; y: number; width: number; height: number } | null;
+  confidence: number;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  message?: string;
-  isMock: boolean;
+export interface FindingItem {
+  id: string;
+  finding_type: 'RULE_EVALUATION' | 'CROSS_DOC_DISCREPANCY' | 'FORENSIC_SIGNAL';
+  severity: SeverityLevel;
+  outcome: FindingOutcome;
+  summary: string;
+  detailed_reason: string;
+  source_document_name?: string;
+  source_page?: number;
+  source_snippet?: string;
+  evidence_claim_ids?: string[];
+}
+
+export interface ReviewDecisionItem {
+  id: string;
+  target_type: 'APPLICATION' | 'FINDING' | 'DOCUMENT';
+  target_id: string;
+  decision: 'APPROVED' | 'REJECTED' | 'CLARIFICATION_REQUESTED' | 'DISMISSED' | 'CONFIRMED';
+  reviewer_name: string;
+  reviewer_role: string;
+  justification_notes: string;
+  created_at: string;
+}
+
+export interface CaseDetail {
+  id: string;
+  case_number: string;
+  institution_name: string;
+  application_type: string;
+  status: string;
+  priority: string;
+  risk_score: number;
+  submitted_at: string;
+  documents: DocumentItem[];
+  claims: ExtractedClaimItem[];
+  findings: FindingItem[];
+  decisions: ReviewDecisionItem[];
+}
+
+export interface RegulatoryRuleItem {
+  id: string;
+  rule_code: string;
+  title: string;
+  category: string;
+  registry_status: RegistryStatus;
+  description: string;
+  authority_source?: string;
+  versions_count: number;
+  active_version?: {
+    id: string;
+    version_number: string;
+    effective_start_date: string;
+    ast_definition: Record<string, any>;
+  };
+}
+
+export interface AuditEventItem {
+  id: string;
+  sequence_index: number;
   timestamp: string;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  application_id?: string;
+  payload: string;
+  payload_hash: string;
+  previous_entry_hash: string;
+  entry_hash: string;
 }
 
-export interface UserProfile {
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  badgeNumber: string;
-  avatarUrl: string;
+export interface AuditVerificationResponse {
+  status: 'VALID' | 'TAMPERED';
+  total_blocks?: number;
+  message?: string;
+  genesis_hash?: string;
+  head_hash?: string;
+  tampered_index?: number;
+  reason?: string;
 }
 
-export interface SystemSettings {
-  backendUrl: string;
-  backendMode: 'mock' | 'connected';
-  compactDensity: boolean;
-  emailNotifications: boolean;
-  auditLoggingEnabled: boolean;
-  highPriorityAlerts: boolean;
-  confidenceThreshold: number; // e.g. 85
-}

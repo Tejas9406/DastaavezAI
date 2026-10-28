@@ -1,247 +1,166 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Search,
-  Download,
-  Info
-} from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import type { AuditEvent, AuditActionType } from '../types';
+import React, { useState, useEffect } from 'react';
+import { History, ShieldCheck, AlertTriangle, RefreshCw, Hash, Lock, CheckCircle2 } from 'lucide-react';
+import { AuditEventItem, AuditVerificationResponse } from '../types';
+import { ApiService } from '../services/api';
 
 export const AuditTrailPage: React.FC = () => {
-  const { auditEvents, searchQuery, setSearchQuery } = useApp();
+  const [events, setEvents] = useState<AuditEventItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [verification, setVerification] = useState<AuditVerificationResponse | null>(null);
+  const [verifying, setVerifying] = useState<boolean>(false);
 
-  const [selectedType, setSelectedType] = useState<string>('ALL');
-  const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null);
+  useEffect(() => {
+    loadAuditEvents();
+    runVerification();
+  }, []);
 
-  const filteredEvents = useMemo(() => {
-    return auditEvents.filter((evt) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        evt.action.toLowerCase().includes(q) ||
-        evt.applicationId.toLowerCase().includes(q) ||
-        evt.actor.name.toLowerCase().includes(q) ||
-        evt.details.toLowerCase().includes(q);
-
-      const matchesType = selectedType === 'ALL' || evt.actionType === selectedType;
-
-      return matchesSearch && matchesType;
-    });
-  }, [auditEvents, searchQuery, selectedType]);
-
-  const exportAuditLog = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(auditEvents, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `dastaavez_compliance_audit_ledger_${Date.now()}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+  const loadAuditEvents = async () => {
+    setLoading(true);
+    try {
+      const data = await ApiService.listAuditEvents();
+      setEvents(data);
+    } catch (err) {
+      console.error('Failed to load audit events:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getActionBadgeColor = (type: AuditActionType) => {
-    switch (type) {
-      case 'DECISION':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      case 'EVALUATION':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'DOCUMENT':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'APPLICATION':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'SECURITY':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
+  const runVerification = async () => {
+    setVerifying(true);
+    try {
+      const res = await ApiService.verifyAuditChain();
+      setVerification(res);
+    } catch (err) {
+      console.error('Verification failed:', err);
+    } finally {
+      setVerifying(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Compliance Audit Trail &amp; Provenance Ledger
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Cryptographically referable audit log capturing all reviewer decisions, document uploads, and automated checks.
+          <h1 className="text-xl font-bold text-white">Cryptographic Audit Trail & Chain Verification</h1>
+          <p className="text-xs text-slate-400">
+            Canonicalized RFC 8785 JSON with SHA-256 cryptographic block chaining
           </p>
         </div>
 
         <button
-          onClick={exportAuditLog}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-colors"
+          onClick={runVerification}
+          disabled={verifying}
+          className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center gap-2 self-start transition-colors shadow-sm disabled:opacity-40"
         >
-          <Download className="w-4 h-4" />
-          <span>Export Audit Log (JSON)</span>
+          <RefreshCw className={`w-4 h-4 ${verifying ? 'animate-spin' : ''}`} />
+          <span>{verifying ? 'Verifying Chain...' : 'Verify Cryptographic Hash Chain'}</span>
         </button>
       </div>
 
-      {/* Demonstration Boundary Notice */}
-      <div className="p-4 rounded-xl bg-slate-900 text-slate-300 border border-slate-800 text-xs flex items-start gap-3">
-        <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold text-white">Demonstration Provenance Notice:</span> In this frontend prototype, audit events are recorded in local memory and browser storage to demonstrate tamper-evident event streaming. In production, each audit record is signed with the reviewer&apos;s digital certificate and hashed via the backend ledger.
-        </div>
-      </div>
-
-      {/* Search and Action Filter */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by action, application ID, actor, or keywords..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400 font-medium">Action Type:</span>
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          >
-            <option value="ALL">All Event Types</option>
-            <option value="DECISION">Reviewer Decisions</option>
-            <option value="EVALUATION">Automated Evaluations</option>
-            <option value="DOCUMENT">Document Uploads</option>
-            <option value="APPLICATION">Application Lifecycle</option>
-            <option value="SYSTEM">System &amp; Rules</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Audit Log Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200/70 text-slate-500 font-semibold uppercase tracking-wider">
-                <th className="py-3.5 px-4">Timestamp (IST)</th>
-                <th className="py-3.5 px-4">Actor / Reviewer</th>
-                <th className="py-3.5 px-4">Action Event</th>
-                <th className="py-3.5 px-4">Type</th>
-                <th className="py-3.5 px-4">Target Dossier</th>
-                <th className="py-3.5 px-4">Details</th>
-                <th className="py-3.5 px-4 text-right">Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredEvents.map((evt) => (
-                <tr key={evt.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-slate-500 whitespace-nowrap">
-                    {new Date(evt.timestamp).toLocaleString([], {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      second: '2-digit'
-                    })}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <p className="font-bold text-slate-900">{evt.actor.name}</p>
-                    <p className="text-[11px] text-slate-400">{evt.actor.role}</p>
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-slate-800">
-                    {evt.action}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getActionBadgeColor(evt.actionType)}`}>
-                      {evt.actionType}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-blue-600 whitespace-nowrap">
-                    {evt.applicationId !== 'SYSTEM-GLOBAL' ? (
-                      <Link to={`/applications`} className="hover:underline">
-                        {evt.applicationId}
-                      </Link>
-                    ) : (
-                      <span className="text-slate-400">System Global</span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">
-                    {evt.details}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      onClick={() => setSelectedEvent(evt)}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors"
-                    >
-                      View
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Event Details Modal */}
-      {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-            <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <div>
-                <span className="font-mono text-xs font-bold text-slate-400">
-                  EVENT ID: {selectedEvent.id}
+      {/* Verification Status Card */}
+      {verification && (
+        <div className={`p-4 rounded-xl border flex items-center justify-between gap-4 ${
+          verification.status === 'VALID'
+            ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-300'
+            : 'bg-rose-950/20 border-rose-500/40 text-rose-300'
+        }`}>
+          <div className="flex items-center gap-3">
+            {verification.status === 'VALID' ? (
+              <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-6 h-6 text-rose-400 shrink-0" />
+            )}
+            <div>
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="font-bold tracking-wide">
+                  {verification.status === 'VALID' ? 'CRYPTOGRAPHIC CHAIN VERIFIED' : 'CHAIN COMPROMISE DETECTED'}
                 </span>
-                <h3 className="font-bold text-slate-900 text-base mt-1">
-                  {selectedEvent.action}
-                </h3>
+                <span>•</span>
+                <span>{verification.total_blocks} Blocks Re-Calculated</span>
               </div>
-              <span className={`px-2.5 py-1 rounded text-xs font-bold border ${getActionBadgeColor(selectedEvent.actionType)}`}>
-                {selectedEvent.actionType}
-              </span>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <span className="text-slate-400 font-semibold block">Details</span>
-                <p className="text-slate-800 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed font-mono">
-                  {selectedEvent.details}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div>
-                  <span className="text-slate-400 font-semibold block">Actor</span>
-                  <p className="font-bold text-slate-900">{selectedEvent.actor.name}</p>
-                  <p className="text-slate-500 text-[11px]">{selectedEvent.actor.role}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block">Target Dossier</span>
-                  <p className="font-mono font-bold text-blue-600">{selectedEvent.applicationId}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block">Logged Timestamp</span>
-                  <p className="font-mono text-slate-700">{new Date(selectedEvent.timestamp).toUTCString()}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block">Source IP / Host</span>
-                  <p className="font-mono text-slate-700">{selectedEvent.ipAddress || '10.14.82.119'}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setSelectedEvent(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800"
-              >
-                Close Event Inspector
-              </button>
+              <p className="text-xs text-slate-300 mt-0.5">{verification.message}</p>
             </div>
           </div>
+
+          {verification.head_hash && (
+            <div className="hidden lg:block text-right font-mono text-[11px] text-slate-400">
+              <span className="block text-[10px] text-slate-500 uppercase">Head Block Hash</span>
+              <span className="text-emerald-400">{verification.head_hash.slice(0, 24)}...</span>
+            </div>
+          )}
         </div>
       )}
+
+      {/* Honest Adversarial Boundary Disclosure */}
+      <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl p-4 text-xs text-slate-300 space-y-1">
+        <div className="flex items-center gap-2 text-slate-400 font-semibold">
+          <Lock className="w-3.5 h-3.5 text-slate-400" />
+          <span>Tamper-Evidence vs Immutability Boundary</span>
+        </div>
+        <p className="text-slate-400 text-[11px] leading-relaxed">
+          The local SHA-256 hash chain provides mathematically verifiable <strong>tamper-evidence</strong> against localized modification, middle-record deletion, or reordering within the SQLite database. However, without an external trusted timestamping authority (TSA) or decentralized ledger checkpoint, a local chain cannot defend against an adversary who overwrites the entire database file from scratch.
+        </p>
+      </div>
+
+      {/* Event Timeline */}
+      <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl overflow-hidden shadow-sm">
+        <div className="px-5 py-3 border-b border-obsidian-700 flex justify-between items-center text-xs text-slate-400">
+          <span>Sequential Event Log</span>
+          <span className="font-mono">{events.length} Blocks Recorded</span>
+        </div>
+
+        {loading ? (
+          <div className="p-12 text-center text-slate-500 text-xs font-mono">
+            Loading cryptographic blocks...
+          </div>
+        ) : events.length === 0 ? (
+          <div className="p-12 text-center text-slate-500 text-xs">
+            No audit events found.
+          </div>
+        ) : (
+          <div className="divide-y divide-obsidian-800">
+            {events.map((e) => (
+              <div key={e.id} className="p-4 hover:bg-obsidian-850 transition-colors space-y-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-1.5 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 font-mono text-[11px] text-emerald-400 font-bold">
+                        Block #{e.sequence_index}
+                      </span>
+                      <span className="text-xs font-semibold text-white">{e.action}</span>
+                      <span className="text-slate-500">•</span>
+                      <span className="text-xs text-slate-400">{e.actor_name}</span>
+                    </div>
+
+                    <p className="text-[11px] font-mono text-slate-300 break-all bg-obsidian-950 p-2 rounded border border-obsidian-800">
+                      {e.payload}
+                    </p>
+                  </div>
+
+                  <div className="text-right font-mono text-[11px] text-slate-500 shrink-0">
+                    <span>{e.timestamp?.replace('T', ' ').slice(0, 19)} UTC</span>
+                  </div>
+                </div>
+
+                {/* Hashes Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px] font-mono text-slate-500 pt-1">
+                  <div className="truncate">
+                    <span className="text-slate-600">Prev Hash: </span>
+                    <span className="text-slate-400">{e.previous_entry_hash}</span>
+                  </div>
+                  <div className="truncate text-right">
+                    <span className="text-slate-600">Entry Hash: </span>
+                    <span className="text-emerald-400/90">{e.entry_hash}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
+

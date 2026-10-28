@@ -1,39 +1,73 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
-import { AppLayout } from './components/layout/AppLayout';
-
+import React, { useState } from 'react';
+import { DemoRole } from './types';
+import { Navbar } from './components/Navbar';
 import { OverviewPage } from './pages/OverviewPage';
-import { ApplicationsPage } from './pages/ApplicationsPage';
-import { ApplicationDetailsPage } from './pages/ApplicationDetailsPage';
-import { DocumentUploadPage } from './pages/DocumentUploadPage';
-import { DocumentReviewPage } from './pages/DocumentReviewPage';
-import { EvaluationResultsPage } from './pages/EvaluationResultsPage';
-import { RegulatoryRulesPage } from './pages/RegulatoryRulesPage';
+import { CaseQueuePage } from './pages/CaseQueuePage';
+import { CaseWorkspacePage } from './pages/CaseWorkspacePage';
+import { RulesCatalogPage } from './pages/RulesCatalogPage';
 import { AuditTrailPage } from './pages/AuditTrailPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { ComplianceReportPage } from './pages/ComplianceReportPage';
 
 export function App() {
+  const [currentTab, setCurrentTab] = useState<string>('overview');
+  const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
+  const [activeRole, setActiveRole] = useState<DemoRole>('reviewer');
+
+  const handleOpenCase = (caseId: string) => {
+    setActiveCaseId(caseId);
+    setCurrentTab('workspace');
+  };
+
+  const handleOpenReport = (caseId: string) => {
+    setActiveCaseId(caseId);
+    setCurrentTab('report');
+  };
+
   return (
-    <AppProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<AppLayout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="applications" element={<ApplicationsPage />} />
-            <Route path="applications/:id" element={<ApplicationDetailsPage />} />
-            <Route path="upload" element={<DocumentUploadPage />} />
-            <Route path="review" element={<DocumentReviewPage />} />
-            <Route path="evaluations" element={<EvaluationResultsPage />} />
-            <Route path="rules" element={<RegulatoryRulesPage />} />
-            <Route path="audit" element={<AuditTrailPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AppProvider>
+    <div className="min-h-screen bg-obsidian-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/20">
+      <Navbar
+        currentTab={currentTab}
+        setCurrentTab={(tab) => {
+          setCurrentTab(tab);
+        }}
+        activeRole={activeRole}
+        setActiveRole={setActiveRole}
+      />
+
+      <main className="flex-1 overflow-x-hidden">
+        {currentTab === 'overview' && (
+          <OverviewPage
+            onOpenCase={handleOpenCase}
+            onNavigateTab={(tab) => setCurrentTab(tab)}
+          />
+        )}
+
+        {currentTab === 'queue' && (
+          <CaseQueuePage onOpenCase={handleOpenCase} />
+        )}
+
+        {currentTab === 'workspace' && activeCaseId && (
+          <CaseWorkspacePage
+            caseId={activeCaseId}
+            onBack={() => setCurrentTab('queue')}
+            onOpenReport={handleOpenReport}
+          />
+        )}
+
+        {currentTab === 'rules' && <RulesCatalogPage />}
+
+        {currentTab === 'audit' && <AuditTrailPage />}
+
+        {currentTab === 'report' && activeCaseId && (
+          <ComplianceReportPage
+            caseId={activeCaseId}
+            onBack={() => setCurrentTab('workspace')}
+          />
+        )}
+      </main>
+    </div>
   );
 }
 
 export default App;
+

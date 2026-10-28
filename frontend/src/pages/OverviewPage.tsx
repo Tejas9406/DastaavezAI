@@ -1,350 +1,212 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  FileText,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  UploadCloud,
-  ArrowRight,
-  ShieldCheck,
-  ChevronRight,
-  Eye,
-  Activity,
-  Sparkles
-} from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { StatCard } from '../components/common/StatCard';
-import { StatusBadge } from '../components/common/StatusBadge';
+import React, { useState, useEffect } from 'react';
+import { ShieldAlert, CheckCircle2, Clock, AlertTriangle, ArrowRight, Play, FileText, CheckSquare, History } from 'lucide-react';
+import { ApplicationItem } from '../types';
+import { ApiService } from '../services/api';
 
-export const OverviewPage: React.FC = () => {
-  const { stats, applications, auditEvents } = useApp();
-  const navigate = useNavigate();
+interface OverviewPageProps {
+  onOpenCase: (caseId: string) => void;
+  onNavigateTab: (tab: string) => void;
+}
 
-  const recentApplications = applications.slice(0, 5);
-  const priorityQueue = applications.filter(a => a.priority === 'high' || a.status === 'ATTENTION_REQUIRED').slice(0, 4);
-  const recentActivity = auditEvents.slice(0, 5);
+export const OverviewPage: React.FC<OverviewPageProps> = ({ onOpenCase, onNavigateTab }) => {
+  const [cases, setCases] = useState<ApplicationItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const data = await ApiService.listCases();
+      setCases(data);
+    } catch (err) {
+      console.error('Failed to load overview data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cleanCase = cases.find((c) => c.institution_name.toLowerCase().includes('pragati'));
+  const inconsistentCase = cases.find((c) => c.institution_name.toLowerCase().includes('vanguard'));
+
+  const totalDossiers = cases.length;
+  const inScrutiny = cases.filter((c) => c.status === 'IN_SCRUTINY').length;
+  const compliantCount = cases.filter((c) => c.risk_score === 0.0).length;
+  const flaggedCount = cases.filter((c) => c.inconsistencies_count > 0).length;
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner & Quick Actions */}
-      <div className="bg-linear-to-r from-slate-900 via-slate-800 to-blue-950 rounded-2xl p-6 text-white shadow-md relative overflow-hidden border border-slate-700/60">
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      {/* Hero / Executive Header */}
+      <div className="bg-gradient-to-r from-obsidian-900 via-obsidian-850 to-obsidian-900 border border-obsidian-700/80 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div className="absolute right-0 top-0 bottom-0 w-96 bg-emerald-500/5 blur-3xl pointer-events-none" />
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-semibold mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Smart India Hackathon 2026 &bull; Technical Demonstration</span>
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-white">
-              Dastaavez AI Verification Engine
-            </h2>
-            <p className="text-slate-300 text-sm mt-1.5 max-w-2xl leading-relaxed">
-              Automated document validation, multi-rule regulatory compliance verification, cross-document discrepancy detection, and evidence-backed audit reporting.
-            </p>
+        <div className="max-w-3xl space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-medium">
+              SIH 2026 · Challenge SIH26261
+            </span>
+            <span className="text-xs text-slate-500 font-mono">Evidence-to-Decision Scrutiny Engine</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/upload"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-sm hover:shadow-blue-500/25"
-            >
-              <UploadCloud className="w-4 h-4" />
-              <span>Upload Document Package</span>
-            </Link>
-            <Link
-              to="/applications"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors border border-slate-700"
-            >
-              <span>View All Applications</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Regulatory Intelligence & Compliance Workbench
+          </h1>
+
+          <p className="text-sm text-slate-400 leading-relaxed">
+            Eliminate compliance blindspots across multi-page institutional approval filings. Dastaavez AI deterministic engines cross-reconcile claims across legal deeds, statutory affidavits, and financial statements with cryptographic audit accountability.
+          </p>
         </div>
-      </div>
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Total Applications"
-          value={stats.totalApplications}
-          subtitle="Registered in system"
-          icon={FileText}
-          variant="blue"
-          trend={{ value: '+14% this week', isPositive: true, label: 'vs last week' }}
-          onClick={() => navigate('/applications')}
-        />
-        <StatCard
-          title="Pending Reviews"
-          value={stats.pendingReviews}
-          subtitle="Awaiting reviewer action"
-          icon={Clock}
-          variant="amber"
-          trend={{ value: '3 high priority', isPositive: false, label: 'in queue' }}
-          onClick={() => navigate('/applications?status=PENDING')}
-        />
-        <StatCard
-          title="Verified Applications"
-          value={stats.verifiedApplications}
-          subtitle="Passed compliance checks"
-          icon={CheckCircle2}
-          variant="emerald"
-          trend={{ value: '98.2% pass rate', isPositive: true, label: 'audited' }}
-          onClick={() => navigate('/applications?status=VERIFIED')}
-        />
-        <StatCard
-          title="Requires Attention"
-          value={stats.attentionRequired}
-          subtitle="Discrepancies flagged"
-          icon={AlertTriangle}
-          variant="rose"
-          trend={{ value: 'Immediate review', isPositive: false, label: 'needed' }}
-          onClick={() => navigate('/applications?status=ATTENTION_REQUIRED')}
-        />
-      </div>
-
-      {/* Visual Analytics Row: Review Trend & Category Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Trendline Chart Card (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+        {/* Quick Launch Cards for Judges */}
+        <div className="mt-6 pt-6 border-t border-obsidian-700/60 grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Card 1: Clean Case */}
+          <div className="bg-obsidian-950/70 border border-emerald-500/30 rounded-xl p-4 flex flex-col justify-between hover:border-emerald-500/60 transition-all group shadow-sm">
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Applications Reviewed Over Time</h3>
-              <p className="text-xs text-slate-500">7-day throughput & discrepancy detection velocity</p>
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100">
-              Avg Turnaround: 4.2h
-            </span>
-          </div>
-
-          {/* SVG Trend Visualization */}
-          <div className="relative pt-4 pb-2">
-            <div className="h-44 w-full flex items-end justify-between gap-2 sm:gap-4 px-2">
-              {stats.trend.map((point) => {
-                const max = 40;
-                const heightReviewed = Math.round((point.reviewed / max) * 100);
-                const heightFlagged = Math.round((point.flagged / max) * 100);
-
-                return (
-                  <div key={point.date} className="flex-1 flex flex-col items-center gap-2 group">
-                    <div className="w-full flex items-end justify-center gap-1.5 h-36">
-                      {/* Flagged bar */}
-                      <div
-                        style={{ height: `${heightFlagged}%` }}
-                        className="w-2.5 sm:w-3.5 bg-rose-400 rounded-t-sm group-hover:bg-rose-500 transition-all relative"
-                        title={`${point.flagged} flagged`}
-                      />
-                      {/* Reviewed bar */}
-                      <div
-                        style={{ height: `${heightReviewed}%` }}
-                        className="w-3.5 sm:w-6 bg-blue-600 rounded-t-sm group-hover:bg-blue-700 transition-all relative"
-                        title={`${point.reviewed} verified/reviewed`}
-                      />
-                    </div>
-                    <span className="text-[11px] font-semibold text-slate-500">{point.date}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-6 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-sm bg-blue-600" />
-                <span>Reviewed &amp; Verified</span>
+              <div className="flex items-center justify-between mb-2">
+                <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono text-[11px] font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>DEMO CASE 1: 100% COMPLIANT</span>
+                </span>
+                <span className="text-xs font-mono text-slate-500">Risk Score: 0.0</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-sm bg-rose-400" />
-                <span>Discrepancy / Action Required</span>
+              <h3 className="text-sm font-semibold text-white group-hover:text-emerald-300 transition-colors">
+                Pragati Technical Campus (Pune)
+              </h3>
+              <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                Contiguous 4.50 Acre registered land deed, matching society registration, valid fire safety NOC (2025), and audited solvency reserve exceeding statutory minimums.
+              </p>
+            </div>
+
+            <button
+              onClick={() => cleanCase && onOpenCase(cleanCase.id)}
+              className="mt-4 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-medium flex items-center justify-center gap-2 transition-all"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Launch Clean Case Scrutiny</span>
+            </button>
+          </div>
+
+          {/* Card 2: Inconsistent Case */}
+          <div className="bg-obsidian-950/70 border border-rose-500/30 rounded-xl p-4 flex flex-col justify-between hover:border-rose-500/60 transition-all group shadow-sm">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 font-mono text-[11px] font-semibold flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>DEMO CASE 2: CONTRADICTIONS DETECTED</span>
+                </span>
+                <span className="text-xs font-mono text-rose-400">Risk Score: 100.0</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Category Compliance Distribution (1 col) */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-slate-900 text-sm">Regulatory Rule Category Breakdown</h3>
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <h3 className="text-sm font-semibold text-white group-hover:text-rose-300 transition-colors">
+                Vanguard Institute of Engineering (Nagpur)
+              </h3>
+              <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                Deliberate land deficit (2.50 vs 4.00 Acres required), cross-document entity mismatch (Trust vs Society), expired fire NOC (March 2024), and reserve fund shortfall.
+              </p>
             </div>
 
-            <div className="space-y-3.5">
-              {stats.categoryDistribution.map((cat) => (
-                <div key={cat.category} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">{cat.category}</span>
-                    <span className="font-bold text-slate-900">{cat.pass}% Pass</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
-                    <div style={{ width: `${cat.pass}%` }} className="bg-emerald-500" title={`${cat.pass}% Pass`} />
-                    <div style={{ width: `${cat.review}%` }} className="bg-amber-400" title={`${cat.review}% Review`} />
-                    <div style={{ width: `${cat.fail}%` }} className="bg-rose-500" title={`${cat.fail}% Fail`} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" /> Pass
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400" /> Review
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-500" /> Fail
-            </span>
-            <Link to="/evaluations" className="text-blue-600 font-semibold hover:underline">
-              Rules &rarr;
-            </Link>
+            <button
+              onClick={() => inconsistentCase && onOpenCase(inconsistentCase.id)}
+              className="mt-4 px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-medium flex items-center justify-center gap-2 transition-all"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Launch Discrepancy Scrutiny</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Main Two Column Row: Priority Review Queue & Recent Applications */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Applications Table (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">Recent Applications</h3>
-              <p className="text-xs text-slate-500">Latest submissions awaiting evaluation or sign-off</p>
-            </div>
-            <Link
-              to="/applications"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-            >
-              <span>View all records</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200/70 text-slate-500 font-semibold uppercase tracking-wider">
-                  <th className="py-3 px-4">Application ID</th>
-                  <th className="py-3 px-4">Applicant / Entity</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-center">Score</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentApplications.map((app) => (
-                  <tr key={app.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-semibold text-blue-600">
-                      <Link to={`/applications/${app.id}`} className="hover:underline">
-                        {app.applicationId}
-                      </Link>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <p className="font-semibold text-slate-900">{app.applicant.organizationName}</p>
-                      <p className="text-slate-400 text-[11px] truncate max-w-[180px]">{app.applicant.name}</p>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600">{app.applicationType}</td>
-                    <td className="py-3.5 px-4">
-                      <StatusBadge status={app.status} size="sm" />
-                    </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className={`font-bold font-mono px-2 py-0.5 rounded ${
-                        app.complianceScore >= 90
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : app.complianceScore >= 70
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}>
-                        {app.complianceScore}%
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <Link
-                        to={`/review?appId=${app.id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 transition-colors font-semibold text-[11px]"
-                      >
-                        <Eye className="w-3 h-3" />
-                        <span>Review</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Metrics Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl p-4 shadow-sm">
+          <span className="text-slate-400 text-xs font-medium block">Total Dossiers Ingested</span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-2xl font-bold font-mono text-white">{totalDossiers}</span>
+            <span className="text-xs text-slate-500">Active</span>
           </div>
         </div>
 
-        {/* Priority Review Queue & Recent Activity (1 col) */}
-        <div className="space-y-6">
-          {/* Priority Queue Card */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-slate-900 text-sm">Priority Review Queue</h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                Action Required
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {priorityQueue.map((app) => (
-                <div
-                  key={app.id}
-                  className="p-3 rounded-lg border border-slate-200/90 hover:border-blue-300 hover:bg-slate-50 transition-all flex items-start justify-between gap-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-900">{app.applicationId}</span>
-                      <StatusBadge status={app.status} size="sm" />
-                    </div>
-                    <p className="text-xs font-semibold text-slate-700 mt-1 truncate">
-                      {app.applicant.organizationName}
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
-                      {app.remarks || 'Under active reviewer evaluation.'}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/review?appId=${app.id}`}
-                    className="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
-                    title="Open Document Review"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              ))}
-            </div>
+        <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl p-4 shadow-sm">
+          <span className="text-slate-400 text-xs font-medium block">Under Scrutiny</span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-2xl font-bold font-mono text-amber-400">{inScrutiny}</span>
+            <span className="text-xs text-slate-500">Pending Review</span>
           </div>
+        </div>
 
-          {/* Recent Audit Events Stream */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-slate-900 text-sm">Recent Audit Events</h3>
-              <Activity className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div className="space-y-3">
-              {recentActivity.map((evt) => (
-                <div key={evt.id} className="text-xs border-l-2 border-blue-500 pl-3 py-0.5">
-                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                    <span className="font-semibold text-slate-700">{evt.actor.name}</span>
-                    <span>{new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                  </div>
-                  <p className="font-medium text-slate-900 mt-0.5">{evt.action}</p>
-                  <p className="text-slate-500 text-[11px] line-clamp-1 mt-0.5">{evt.details}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-100 text-center">
-              <Link to="/audit" className="text-xs text-blue-600 font-semibold hover:underline">
-                View full audit ledger &rarr;
-              </Link>
-            </div>
+        <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl p-4 shadow-sm">
+          <span className="text-slate-400 text-xs font-medium block">Verified Compliant</span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-2xl font-bold font-mono text-emerald-400">{compliantCount}</span>
+            <span className="text-xs text-slate-500">0 Defects</span>
           </div>
+        </div>
+
+        <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl p-4 shadow-sm">
+          <span className="text-slate-400 text-xs font-medium block">Discrepancies Flagged</span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-2xl font-bold font-mono text-rose-400">{flaggedCount}</span>
+            <span className="text-xs text-slate-500">Action Required</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Access Table */}
+      <div className="bg-obsidian-900 border border-obsidian-700/80 rounded-xl overflow-hidden shadow-sm">
+        <div className="px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Institutional Application Queue</h2>
+            <p className="text-xs text-slate-400">Select any dossier to open the split-screen scrutiny workstation</p>
+          </div>
+          <button
+            onClick={() => onNavigateTab('queue')}
+            className="text-xs font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+          >
+            <span>View Full Queue</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="divide-y divide-obsidian-800">
+          {cases.map((c) => (
+            <div
+              key={c.id}
+              onClick={() => onOpenCase(c.id)}
+              className="p-4 hover:bg-obsidian-800/60 cursor-pointer flex items-center justify-between transition-colors"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-emerald-400 font-medium">{c.case_number}</span>
+                  <span className="text-xs text-slate-500">•</span>
+                  <span className="text-xs font-medium text-white">{c.institution_name}</span>
+                </div>
+                <div className="text-[11px] text-slate-400 font-mono">
+                  {c.document_count} Documents Attached • Submitted {c.submitted_at?.split('T')[0]}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <span className={`text-xs font-mono px-2 py-0.5 rounded font-semibold ${
+                    c.risk_score > 50
+                      ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                      : c.risk_score > 0
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                      : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                  }`}>
+                    Risk: {c.risk_score}
+                  </span>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    {c.inconsistencies_count} Anomalies
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-600" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 };
+
