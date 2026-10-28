@@ -158,7 +158,7 @@ npm --prefix frontend run build
 * [`docs/PRD.md`](docs/PRD.md): Product requirements, personas, JTBD, user stories.
 * [`docs/TechSpec.md`](docs/TechSpec.md): Technical architecture, components, data flows, and version pinning.
 * [`docs/AppFlow.md`](docs/AppFlow.md): Complete scrutiny, ingestion, and audit verification sequences.
-* [`docs/Design.md`](docs/Design.md): "Institutional Obsidian" design system, semantic palette, WCAG AA compliance.
+* [`docs/Design.md`](docs/Design.md): "Government-Grade Light Institutional Workbench" design system, semantic palette, WCAG AA compliance.
 * [`docs/Schema.md`](docs/Schema.md): SQLite relational schema, rule versioning, and canonical hash block structure.
 * [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md): Phased engineering roadmap and acceptance gates.
 * [`docs/Research.md`](docs/Research.md): Regulatory background analysis and competitor comparison rubric.

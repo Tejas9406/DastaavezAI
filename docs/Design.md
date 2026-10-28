@@ -1,64 +1,77 @@
 # Dastaavez AI — Design System & UI Specification
 
 > **SIH 2026 · Challenge Label SIH26261**  
-> **Theme**: Institutional Obsidian (Calm, High-Density Regulatory Workspace)  
+> **Theme**: Government-Grade Light Institutional Workbench (Refined, Accessible, Local-First)  
 > **Status**: Verified Specification
 
 ---
 
 ## 1. Aesthetic Rationale & Anti-Generic Principles
 
-The scrutiny of legal and statutory documents requires extreme mental focus. Dastaavez AI intentionally rejects the tropes of generic AI demos:
-* **No neon glows or AI gradient meshes**: These cause ocular fatigue and undermine institutional trust.
-* **No floating conversational chatbots**: Complex cross-document verification requires side-by-side tabular matrices and synchronized document pages, not a tiny chat input box.
-* **Information Density**: Maximum legible data density modeled after modern legal workspaces, financial terminals, and judicial review software.
+The scrutiny of regulatory and statutory documents (AICTE, UGC, MCA) requires clarity, accessibility, and trustworthy institutional presentation:
+* **Refined Light Theme**: Built on clean, high-contrast surfaces (`#FFFFFF`, `#F5F7FA`) designed for daytime administrative and audit usage without ocular fatigue.
+* **No neon glows or AI gradient meshes**: Replaced by deep institutional navy (`#174A70`), teal (`#087F6A`), and clear semantic status surfaces.
+* **No floating conversational chatbots**: Scrutiny requires side-by-side tabular matrices, synchronized document pages with golden citation highlights, and structured adjudication modals.
+* **Plain-Language Precision**: Business-facing headings and actionable findings instead of developer jargon.
+* **Offline Bundled Typography**: Primary typography in **Manrope**; **JetBrains Mono** strictly reserved for hashes, IDs, timestamps, and AST definitions. Zero external CDN dependencies.
 
 ---
 
 ## 2. Color Palette & Design Tokens
 
 ### 2.1 Surfaces & Typography
-* **Canvas Background**: Deep Obsidian (`#0B0F19`)
-* **Layer 1 Surface (Cards, Panels)**: Charcoal Slate (`#111827`)
-* **Layer 2 Surface (Modals, Dropdowns)**: Midnight Blue-Gray (`#1E293B`)
-* **Borders & Dividers**: Subtle Slate (`#334155` / `rgba(255, 255, 255, 0.08)`)
-* **Primary Text**: Bright Slate (`#F8FAFC`)
-* **Secondary Text**: Muted Silver (`#94A3B8`)
-* **Tertiary Text / Captions**: Slate Muted (`#64748B`)
+* **Canvas Background**: Institutional Slate-White (`#F5F7FA`)
+* **Primary Surface (Cards, Whitepaper Sheets)**: Crisp White (`#FFFFFF`)
+* **Secondary Surface (Subtle Panels, Headers)**: Soft Slate (`#F8FAFC`, `#EDF2F7`)
+* **Borders & Dividers**: High-Contrast Light Slate (`#DCE4EC`, `#CBD5E1`)
+* **Primary Text**: Deep Institutional Slate (`#172B3A`, contrast > 7:1)
+* **Secondary Text**: Muted Charcoal (`#4A5D70`, contrast > 4.5:1)
+* **Tertiary Text / Captions**: Neutral Muted Slate (`#718294`)
+* **Brand Navy**: `#174A70` (Interactive & primary badges)
+* **Brand Teal**: `#087F6A` (Status & verified actions)
 
 ### 2.2 Semantic Status Palette
-* **Verified / Compliant (`PASS`)**: Emerald (`#10B981` / Dark BG `rgba(16, 185, 129, 0.12)`)
-* **Discrepancy / Inconsistency (`FAIL`)**: Rose (`#F43F5E` / Dark BG `rgba(244, 63, 94, 0.12)`)
-* **Review Required / Incomplete (`REVIEW`)**: Amber (`#F59E0B` / Dark BG `rgba(245, 158, 11, 0.12)`)
-* **Advisory / Forensic Signal**: Indigo (`#6366F1` / Dark BG `rgba(99, 102, 241, 0.12)`)
-* **Unverified Regulatory Status**: Sky Blue (`#0EA5E9`)
-* **Simulated Demo Notice**: Warm Orange (`#FB923C`)
+* **Verified / Compliant (`PASS`)**: Light Emerald Surface (`#ECFDF5`), Emerald Border (`#A7F3D0`), Deep Emerald Text (`#065F46`)
+* **Deficiency / Inconsistency (`DEFECT`)**: Light Rose Surface (`#FEF2F2`), Rose Border (`#FECACA`), Deep Crimson Text (`#991B1B`)
+* **Clarification / Pending (`REVIEW`)**: Warm Amber Surface (`#FFFBEB`), Amber Border (`#FDE68A`), Deep Amber Text (`#92400E`)
+* **Advisory / Forensic Signal**: Soft Indigo Surface (`#EEF2FF`), Indigo Border (`#C7D2FE`), Deep Indigo Text (`#3730A3`)
+* **Unverified Statutory Status**: Sky Surface (`#F0F9FF`), Sky Border (`#BAE6FD`), Deep Sky Text (`#0369A1`)
+* **Simulated Demo Notice**: Amber-Cream Surface (`#FFFBEB`), Amber-Gold Border (`#FDE68A`), Dark Amber Text (`#78350F`)
 
 ---
 
-## 3. Typography & Micro-interactions
+## 3. Typography & Local Bundling
 
-* **Heading & Display**: Inter / Geist Sans (Clean, high legibility, neutral)
-* **Body**: Inter (Line height 1.5, strict contrast ratio > 4.5:1 meeting WCAG AA)
-* **Tabular Numbers & Codes**: JetBrains Mono (Used for dates, PAN, currency amounts, and rule codes)
-* **Motion**: Restrained 150ms–200ms ease-out transitions for tab switching and modal displays; zero layout shift.
+* **Primary Interface Text**: **Manrope** (Weights: 400, 500, 600, 700) via `@fontsource/manrope`.
+* **Technical Codes & Checksums**: **JetBrains Mono** (Weights: 400, 500, 600) via `@fontsource/jetbrains-mono`.
+* **Strict WCAG AA Conformance**: All text and background pairings exceed 4.5:1 contrast ratios.
+* **Print Styling (`@media print`)**: Automatically suppresses navigation sidebars and interactive buttons, rendering clean black-and-white formal dossiers suitable for official PDF export and physical archival.
 
 ---
 
 ## 4. Key Workstation Components
 
-1. **Split-Screen Reviewer Layout**:
-   * Left 50%: Document Viewer displaying the genuine document page with highlighted text snippets.
-   * Right 50%: Tabbed Scrutiny Workspace:
-     - Tab 1: **Evidence-to-Decision Matrix** (Claims vs. Rules vs. Discrepancies).
-     - Tab 2: **Cross-Document Reconciliation Grid** (Pairwise claim comparison).
-     - Tab 3: **Advisory Forensic Signals** (PDF container indicators & benign disclosures).
-     - Tab 4: **Audit Trail** (Chronological cryptographic event history).
-2. **Reviewer Human Disposition Bar**:
-   * Fixed at the bottom of the workspace.
-   * Buttons: `[Confirm Inconsistency]`, `[Request Information]`, `[Mark Compliant]`.
-   * Enforces mandatory rationale before persisting changes.
-3. **Simulated Demo Role Header**:
-   * Clearly displays in the top navigation:  
-     `[SIMULATED DEMO ROLE: Senior Scrutiny Officer | Auditor | Institution Admin] — (Demo Context, Not Production Auth)`
+1. **Persistent Left Sidebar Navigation**:
+   * Brand header with institutional scale emblem and version pill (`v3.1`).
+   * Main modules: Overview Dashboard, Applications Queue, Regulatory Rules, Audit Trail.
+   * Active Dossier context section with direct links to Scrutiny Workspace and Official Report.
+   * Simulated Demo Role selector with honest prototype disclosure.
 
+2. **Top Statutory Announcement Bar**:
+   * Prominently labels prototype demonstration mode and client-side simulated role selection.
+
+3. **Split-Screen Scrutiny Workstation**:
+   * **Left 50% Evidence Viewer**: Clean document selector tabs, SHA-256 fingerprint copy badge, physical paper sheet canvas with golden snippet highlight (`#FEF08A`), and pagination controls.
+   * **Right 50% Scrutiny Tabs**:
+     - **Evidence-to-Decision Matrix**: Plain-language findings with "Jump to Trace" and "Adjudicate" actions.
+     - **Cross-Document Reconciliation**: Pairwise concordance matrix across title deeds, affidavits, and financial statements.
+     - **Advisory Forensics**: Explains metadata timestamps and producer names as non-conclusive advisory signals with plausible benign contexts.
+     - **Dispositions History**: Chronological timeline of officer adjudications.
+
+4. **Human Reviewer Adjudication Modal**:
+   * Modal dialog with three explicit determination options: "Request Info", "Approve / Pass", and "Issue Defect".
+   * Mandatory scrutiny rationale textarea with validation.
+   * Clear statement that determinations are appended to the immutable SHA-256 audit ledger.
+
+5. **Printable Compliance Report**:
+   * Clean statutory layout with case reference, document fingerprints, machine findings, human determinations, and authorized officer signature block.

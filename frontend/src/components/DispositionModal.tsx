@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { ShieldCheck, AlertCircle, X, CheckCircle, FileQuestion, Ban } from 'lucide-react';
+import {
+  Gavel,
+  AlertCircle,
+  X,
+  CheckCircle2,
+  FileQuestion,
+  Ban,
+  ShieldCheck,
+} from 'lucide-react';
 import { ApiService } from '../services/api';
 
 interface DispositionModalProps {
@@ -31,7 +39,7 @@ export const DispositionModal: React.FC<DispositionModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!notes.trim() || notes.trim().length < 5) {
-      setErrorMsg('Mandatory justification notes must be at least 5 characters long.');
+      setErrorMsg('Mandatory statutory justification notes must be at least 5 characters long.');
       return;
     }
 
@@ -49,111 +57,120 @@ export const DispositionModal: React.FC<DispositionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-lg bg-obsidian-900 border border-obsidian-700 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/40 backdrop-blur-sm">
+      <div className="w-full max-w-lg bg-white border border-gov-border rounded-xl shadow-gov-lg overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-obsidian-700 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-gov-border flex items-center justify-between bg-gov-card-subtle">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <Gavel className="w-5 h-5 text-navy-700" />
             <div>
-              <h3 className="text-sm font-semibold text-white">Record Human Reviewer Disposition</h3>
-              <p className="text-[11px] text-slate-400">Formal regulatory adjudication recorded to audit chain</p>
+              <h3 className="text-sm font-bold text-gov-text">Record Scrutiny Officer Adjudication</h3>
+              <p className="text-[11px] text-gov-text-secondary">
+                Formal regulatory determination committed to immutable SHA-256 audit ledger
+              </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-md">
+          <button
+            onClick={onClose}
+            className="text-gov-text-muted hover:text-gov-text p-1 rounded-md"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="bg-obsidian-950/60 p-3 rounded-lg border border-obsidian-800 text-xs">
-            <span className="text-slate-500 uppercase font-mono text-[10px] block">Target Item</span>
-            <span className="font-medium text-slate-200">{targetSummary}</span>
+          <div className="bg-gov-card-subtle p-3 rounded-lg border border-gov-border text-xs">
+            <span className="text-gov-text-muted uppercase font-bold text-[10px] block">
+              Adjudication Target
+            </span>
+            <span className="font-semibold text-gov-text mt-0.5 block">{targetSummary}</span>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Regulatory Determination</label>
-            <div className="grid grid-cols-3 gap-2">
+            <label className="block text-xs font-semibold text-gov-text mb-2">
+              Regulatory Determination
+            </label>
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => setDecision('CLARIFICATION_REQUESTED')}
-                className={`p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-colors ${
+                className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-all shadow-gov-sm ${
                   decision === 'CLARIFICATION_REQUESTED'
-                    ? 'bg-amber-500/10 border-amber-500/50 text-amber-300'
-                    : 'bg-obsidian-800 border-obsidian-700 text-slate-400 hover:bg-obsidian-750'
+                    ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold ring-1 ring-amber-400'
+                    : 'bg-white border-gov-border text-gov-text-secondary hover:bg-gov-muted'
                 }`}
               >
-                <FileQuestion className="w-4 h-4" />
+                <FileQuestion className="w-4 h-4 text-amber-600" />
                 <span>Request Info</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDecision('APPROVED')}
-                className={`p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-colors ${
+                className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-all shadow-gov-sm ${
                   decision === 'APPROVED'
-                    ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-300'
-                    : 'bg-obsidian-800 border-obsidian-700 text-slate-400 hover:bg-obsidian-750'
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold ring-1 ring-emerald-400'
+                    : 'bg-white border-gov-border text-gov-text-secondary hover:bg-gov-muted'
                 }`}
               >
-                <CheckCircle className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>Approve / Pass</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDecision('REJECTED')}
-                className={`p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-colors ${
+                className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1.5 transition-all shadow-gov-sm ${
                   decision === 'REJECTED'
-                    ? 'bg-rose-500/10 border-rose-500/50 text-rose-300'
-                    : 'bg-obsidian-800 border-obsidian-700 text-slate-400 hover:bg-obsidian-750'
+                    ? 'bg-rose-50 border-rose-400 text-rose-900 font-bold ring-1 ring-rose-400'
+                    : 'bg-white border-gov-border text-gov-text-secondary hover:bg-gov-muted'
                 }`}
               >
-                <Ban className="w-4 h-4" />
+                <Ban className="w-4 h-4 text-rose-600" />
                 <span>Issue Defect</span>
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Mandatory Scrutiny Rationale <span className="text-rose-400">*</span>
+            <label className="block text-xs font-semibold text-gov-text mb-1.5">
+              Mandatory Statutory Scrutiny Rationale <span className="text-rose-600">*</span>
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="State the statutory reasoning, document citations, or clauses supporting this decision..."
+              placeholder="State the regulatory grounds, AICTE Approval Process Handbook citations, or document deficiencies supporting this decision..."
               rows={4}
-              className="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono resize-none"
+              className="w-full bg-white border border-gov-border rounded-lg p-3 text-xs text-gov-text placeholder-gov-text-muted focus:outline-none focus:ring-1 focus:ring-navy-500 focus:border-navy-500 font-sans resize-none"
             />
-            <p className="text-[10px] text-slate-500 mt-1 font-mono">
-              All decisions are cryptographically appended to the immutable SHA-256 audit ledger with timestamp and reviewer identity.
+            <p className="text-[11px] text-gov-text-muted mt-1 leading-tight">
+              Adjudications are cryptographically recorded into the sequential SHA-256 hash chain with officer identity, timestamp, and payload canonicalization.
             </p>
           </div>
 
           {/* Action Footer */}
-          <div className="pt-2 border-t border-obsidian-800 flex items-center justify-end gap-2.5">
+          <div className="pt-4 border-t border-gov-border flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-obsidian-800"
+              className="px-4 py-2 rounded-lg text-xs font-medium text-gov-text-secondary hover:text-gov-text hover:bg-gov-muted transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !notes.trim()}
-              className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-white transition-colors shadow-sm"
+              className="px-4 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-white transition-colors shadow-gov-sm"
             >
-              {isSubmitting ? 'Recording to Ledger...' : 'Commit Disposition'}
+              {isSubmitting ? 'Recording to Ledger...' : 'Commit Adjudication to Ledger'}
             </button>
           </div>
         </form>
@@ -161,4 +178,3 @@ export const DispositionModal: React.FC<DispositionModalProps> = ({
     </div>
   );
 };
-
